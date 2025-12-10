@@ -1,0 +1,71 @@
+---
+import { fetchAPI } from '../../lib/graphql';
+import { getSeoHead } from '../../lib/seopress';
+import Layout from '../../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+  const data = await fetchAPI(`
+    query GetAllSlugs {
+      posts {
+        nodes {
+          slug
+        }
+      }
+    }
+  `);
+
+  return data.posts.nodes.map((post) => ({
+    params: { slug: post.slug },
+  }));
+}
+
+const { slug } = Astro.params;
+
+const data = await fetchAPI(
+  `
+  query GetPost($slug: ID!) {
+    post(id: $slug, idType: SLUG) {
+      title
+      content
+    }
+  }
+  `,
+  { slug }
+);
+
+const seoHead = await getSeoHead(slug);
+const post = data.post;
+---
+
+<Layout title={post.title}>
+  <Fragment slot="head" set:html={seoHead} />
+  
+  <main>
+    <a href="/" class="back-link">← Back to Home</a>
+    <h1>{post.title}</h1>
+    <div class="content" set:html={post.content} />
+  </main>
+</Layout>
+
+<style>
+  main {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  .back-link {
+    display: inline-block;
+    margin-bottom: 2rem;
+    color: #666;
+    text-decoration: none;
+  }
+  .content {
+    line-height: 1.6;
+    margin-top: 2rem;
+  }
+  /* Make images from WordPress responsive */
+  .content :global(img) {
+    max-width: 100%;
+    height: auto;
+  }
+</style>
